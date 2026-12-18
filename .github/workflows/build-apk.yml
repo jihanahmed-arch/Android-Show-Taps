@@ -1,0 +1,44 @@
+name: Build Show Taps APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+      - name: Install Android build tools
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;23.1.7779620" "cmake;3.22.1"
+      - name: Install upstream-required Android framework jar
+        run: |
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/Reginer/aosp-android-jar/main/android-34/android.jar -o /tmp/android.jar
+          test "$(git hash-object /tmp/android.jar)" = "389e885d084e95a8ca0c124bb7d8760defa8ce7f"
+          cp /tmp/android.jar "$ANDROID_HOME/platforms/android-34/android.jar"
+      - name: Build signed test APK
+        working-directory: showtaps
+        run: bash gradlew --no-daemon :app:assembleDebug
+      - name: Verify APK and architecture
+        run: |
+          APK=showtaps/app/build/outputs/apk/debug/app-debug.apk
+          unzip -l "$APK" | grep 'lib/armeabi-v7a/libtaps.so'
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libtaps.so'
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          mkdir -p dist
+          cp "$APK" dist/ShowTaps-Galaxy-F13.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShowTaps-Galaxy-F13
+          path: dist/ShowTaps-Galaxy-F13.apk
+          if-no-files-found: error
