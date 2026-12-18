@@ -19,9 +19,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - name: Install Android build tools
-        run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;23.1.7779620" "cmake;3.22.1"
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0 ndk;23.1.7779620 cmake;3.22.1'
       - name: Install upstream-required Android framework jar
         run: |
           curl --fail --location --retry 3 https://raw.githubusercontent.com/Reginer/aosp-android-jar/main/android-34/android.jar -o /tmp/android.jar
